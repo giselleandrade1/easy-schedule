@@ -1,0 +1,16 @@
+CREATE TABLE usuario (id BIGINT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, senha VARCHAR(255) NOT NULL, papel VARCHAR(255) NOT NULL);
+CREATE TABLE cliente (id BIGINT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL UNIQUE, telefone VARCHAR(255));
+CREATE TABLE servico (id BIGINT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(255) NOT NULL, descricao VARCHAR(1000), categoria VARCHAR(255) NOT NULL, duracao_min INTEGER NOT NULL, preco DECIMAL(12,2) NOT NULL, ativo BOOLEAN NOT NULL);
+CREATE TABLE profissional (id BIGINT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL UNIQUE, especialidade VARCHAR(255) NOT NULL);
+CREATE TABLE profissional_servico (profissional_id BIGINT NOT NULL, servico_id BIGINT NOT NULL, PRIMARY KEY(profissional_id,servico_id), FOREIGN KEY(profissional_id) REFERENCES profissional(id), FOREIGN KEY(servico_id) REFERENCES servico(id));
+CREATE TABLE disponibilidade (id BIGINT AUTO_INCREMENT PRIMARY KEY, profissional_id BIGINT NOT NULL, dia VARCHAR(255) NOT NULL, inicio TIME NOT NULL, fim TIME NOT NULL, FOREIGN KEY(profissional_id) REFERENCES profissional(id));
+CREATE TABLE configuracao (id BIGINT AUTO_INCREMENT PRIMARY KEY, desconto_fidelidade_pct DECIMAL(5,2) NOT NULL, fidelidade_min_concluidos INTEGER NOT NULL, taxa_percentual DECIMAL(5,2) NOT NULL, taxa_fixa DECIMAL(12,2) NOT NULL, intervalo_slot_min INTEGER NOT NULL);
+CREATE TABLE agendamento (id BIGINT AUTO_INCREMENT PRIMARY KEY, cliente_id BIGINT NOT NULL, profissional_id BIGINT NOT NULL, servico_id BIGINT NOT NULL, data DATE NOT NULL, inicio TIME NOT NULL, fim TIME NOT NULL, status VARCHAR(255) NOT NULL, valor_bruto DECIMAL(12,2) NOT NULL, desconto DECIMAL(12,2) NOT NULL, taxa DECIMAL(12,2) NOT NULL, valor_liquido DECIMAL(12,2) NOT NULL, pago BOOLEAN NOT NULL, FOREIGN KEY(cliente_id) REFERENCES cliente(id), FOREIGN KEY(profissional_id) REFERENCES profissional(id), FOREIGN KEY(servico_id) REFERENCES servico(id));
+CREATE INDEX idx_agendamento_prof_data ON agendamento(profissional_id,data,status);
+CREATE INDEX idx_agendamento_cliente_data ON agendamento(cliente_id,data,status);
+INSERT INTO configuracao VALUES (1,10.00,3,5.00,2.00,15);
+INSERT INTO cliente (nome,email,telefone) VALUES ('Ana Souza','ana@example.com','11999990001'),('Carlos Lima','carlos@example.com','11999990002');
+INSERT INTO servico (nome,descricao,categoria,duracao_min,preco,ativo) VALUES ('Corte de cabelo','Corte e finalização','Beleza',30,60.00,TRUE),('Massagem relaxante','Sessão de relaxamento','Bem-estar',60,120.00,TRUE);
+INSERT INTO profissional (nome,email,especialidade) VALUES ('Mariana Santos','mariana@example.com','Beleza'),('Pedro Costa','pedro@example.com','Massoterapia');
+INSERT INTO profissional_servico VALUES (1,1),(2,2);
+INSERT INTO disponibilidade (profissional_id,dia,inicio,fim) VALUES (1,'MONDAY','08:00:00','18:00:00'),(1,'TUESDAY','08:00:00','18:00:00'),(1,'WEDNESDAY','08:00:00','18:00:00'),(1,'THURSDAY','08:00:00','18:00:00'),(1,'FRIDAY','08:00:00','18:00:00'),(2,'MONDAY','09:00:00','17:00:00'),(2,'TUESDAY','09:00:00','17:00:00'),(2,'WEDNESDAY','09:00:00','17:00:00'),(2,'THURSDAY','09:00:00','17:00:00'),(2,'FRIDAY','09:00:00','17:00:00');
