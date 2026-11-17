@@ -18,7 +18,9 @@ public class SecurityConfig {
  @Bean Clock clock(@Value("${app.zone}") String zone) { return Clock.system(ZoneId.of(zone)); }
  @Bean UserDetailsService users(UsuarioRepository repo) {
   return email -> { Usuario u=repo.findByEmailIgnoreCase(email).orElseThrow(()->new UsernameNotFoundException("Credenciais inválidas"));
-   return User.withUsername(u.getEmail()).password(u.getSenha()).roles(u.getPapel()).build(); };
+   String papel=u.getPapel()==null?"":u.getPapel().trim().toUpperCase(java.util.Locale.ROOT);
+   if(papel.startsWith("ROLE_")) papel=papel.substring("ROLE_".length());
+   return User.withUsername(u.getEmail()).password(u.getSenha()).roles(papel).build(); };
  }
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
   return http.csrf(csrf->csrf.disable())

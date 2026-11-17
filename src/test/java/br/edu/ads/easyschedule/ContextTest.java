@@ -9,8 +9,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,5 +43,21 @@ class ContextTest {
     .param("password","@Admin123!"))
    .andExpect(status().is3xxRedirection())
    .andExpect(redirectedUrl("/"));
+ }
+
+ @Test void administradorComPapelPrefixadoAcessaAplicacao() throws Exception {
+  Usuario admin = usuarios.findByEmailIgnoreCase("admin@easyschedule.app").orElseThrow();
+  admin.setPapel("ROLE_ADMIN");
+  usuarios.save(admin);
+
+  var login = mockMvc.perform(post("/login")
+    .param("username","admin@easyschedule.app")
+    .param("password","@Admin123!"))
+   .andExpect(status().is3xxRedirection())
+   .andExpect(redirectedUrl("/"))
+   .andReturn();
+
+  mockMvc.perform(get("/").with(csrf()).session((MockHttpSession) login.getRequest().getSession(false)))
+   .andExpect(status().isOk());
  }
 }
