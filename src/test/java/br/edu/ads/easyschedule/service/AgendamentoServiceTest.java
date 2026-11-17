@@ -38,9 +38,9 @@ class AgendamentoServiceTest {
  @Test void financeiroSemFidelidade(){var v=AgendamentoService.calcular(new BigDecimal("100"),cfg,false);assertEquals(new BigDecimal("0.00"),v.desconto());assertEquals(new BigDecimal("7.00"),v.taxa());assertEquals(new BigDecimal("93.00"),v.liquido());}
  @Test void arredondaCentavos(){var v=AgendamentoService.calcular(new BigDecimal("19.99"),cfg,true);assertEquals(new BigDecimal("2.00"),v.desconto());assertEquals(new BigDecimal("2.90"),v.taxa());assertEquals(new BigDecimal("15.09"),v.liquido());}
  @Test void matrizCompletaDeTransicoes(){for(var origem:StatusAgendamento.values())for(var destino:StatusAgendamento.values()){
-  Agendamento a=new Agendamento();a.setStatus(origem);when(agenda.lockById(1L)).thenReturn(Optional.of(a));when(agenda.save(any())).thenAnswer(i->i.getArgument(0));
+  Agendamento a=new Agendamento();a.setStatus(origem);when(agenda.lockById(1L)).thenReturn(Optional.of(a));
   boolean permitido=origem==StatusAgendamento.PENDENTE&&(destino==StatusAgendamento.CONFIRMADO||destino==StatusAgendamento.CANCELADO)||origem==StatusAgendamento.CONFIRMADO&&(destino==StatusAgendamento.CONCLUIDO||destino==StatusAgendamento.CANCELADO);
-  if(permitido)assertEquals(destino,service.alterarStatus(1L,destino).getStatus());else assertThrows(RegraNegocioException.class,()->service.alterarStatus(1L,destino));
+  if(permitido){when(agenda.save(any())).thenAnswer(i->i.getArgument(0));assertEquals(destino,service.alterarStatus(1L,destino).getStatus());}else assertThrows(RegraNegocioException.class,()->service.alterarStatus(1L,destino));
  }}
  @Test void exigeEstornoAntesDeCancelar(){Agendamento a=new Agendamento();a.setStatus(StatusAgendamento.CONFIRMADO);a.setPago(true);when(agenda.lockById(1L)).thenReturn(Optional.of(a));assertThrows(RegraNegocioException.class,()->service.alterarStatus(1L,StatusAgendamento.CANCELADO));}
 }
