@@ -40,7 +40,8 @@ class ContextTest {
  @Test void loginDoAdministradorFunciona() throws Exception {
   mockMvc.perform(post("/login")
     .param("username","admin@easyschedule.app")
-    .param("password","@Admin123!"))
+    .param("password","@Admin123!")
+    .with(csrf()))
    .andExpect(status().is3xxRedirection())
    .andExpect(redirectedUrl("/"));
  }
@@ -52,12 +53,39 @@ class ContextTest {
 
   var login = mockMvc.perform(post("/login")
     .param("username","admin@easyschedule.app")
-    .param("password","@Admin123!"))
+    .param("password","@Admin123!")
+    .with(csrf()))
    .andExpect(status().is3xxRedirection())
    .andExpect(redirectedUrl("/"))
    .andReturn();
 
-  mockMvc.perform(get("/").with(csrf()).session((MockHttpSession) login.getRequest().getSession(false)))
+  mockMvc.perform(get("/").session((MockHttpSession) login.getRequest().getSession(false)))
    .andExpect(status().isOk());
+ }
+
+ @Test void paginasProtegidasRenderizamComCsrf() throws Exception {
+  var login = mockMvc.perform(post("/login")
+    .param("username","admin@easyschedule.app")
+    .param("password","@Admin123!")
+    .with(csrf()))
+   .andExpect(status().is3xxRedirection())
+   .andReturn();
+  MockHttpSession sessao=(MockHttpSession) login.getRequest().getSession(false);
+  for(String pagina : new String[]{"/","/agenda","/agendamentos","/clientes","/profissionais","/servicos","/financeiro","/relatorios","/configuracoes"}) {
+   mockMvc.perform(get(pagina).session(sessao)).andExpect(status().isOk());
+  }
+ }
+
+ @Test void paginaInexistenteNaoExibeWhitelabel() throws Exception {
+  var login = mockMvc.perform(post("/login")
+    .param("username","admin@easyschedule.app")
+    .param("password","@Admin123!")
+    .with(csrf()))
+   .andExpect(status().is3xxRedirection())
+   .andReturn();
+
+  mockMvc.perform(get("/pagina-inexistente")
+    .session((MockHttpSession) login.getRequest().getSession(false)))
+   .andExpect(status().isNotFound());
  }
 }

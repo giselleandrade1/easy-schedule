@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.http.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -38,4 +39,14 @@ public class WebController {
  private String celula(String s){if(s.matches("^[=+@\\-\\t\\r\\n].*"))s="'"+s;return "\""+s.replace("\"","\"\"")+"\"";}
  private BigDecimal soma(List<Agendamento> lista){return lista.stream().map(Agendamento::getValorLiquido).reduce(BigDecimal.ZERO,BigDecimal::add);}
  private String ok(RedirectAttributes ra,String msg,String rota){ra.addFlashAttribute("sucesso",msg);return "redirect:"+rota;}
+ @GetMapping("/acesso-negado") public ModelAndView acessoNegado(){return erro("Você não tem permissão para acessar este recurso.",HttpStatus.FORBIDDEN);}
+ @GetMapping("/error") public ModelAndView error(jakarta.servlet.http.HttpServletRequest req){
+  Object codigo=req.getAttribute("jakarta.servlet.error.status_code");
+  int status=codigo instanceof Number n?n.intValue():HttpStatus.INTERNAL_SERVER_ERROR.value();
+  HttpStatus httpStatus=HttpStatus.resolve(status);
+  if(httpStatus==null) httpStatus=HttpStatus.INTERNAL_SERVER_ERROR;
+  String mensagem=httpStatus==HttpStatus.NOT_FOUND?"A página solicitada não foi encontrada.":"Não foi possível concluir a solicitação.";
+  return erro(mensagem,httpStatus);
+ }
+ private ModelAndView erro(String mensagem,HttpStatus status){ModelAndView m=new ModelAndView("erro");m.addObject("mensagem",mensagem);m.setStatus(status);return m;}
 }

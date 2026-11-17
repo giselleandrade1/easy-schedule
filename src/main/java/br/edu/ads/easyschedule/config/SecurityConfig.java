@@ -3,7 +3,9 @@ import br.edu.ads.easyschedule.repository.UsuarioRepository;
 import br.edu.ads.easyschedule.model.Usuario;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,10 +25,12 @@ public class SecurityConfig {
    return User.withUsername(u.getEmail()).password(u.getSenha()).roles(papel).build(); };
  }
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  return http.csrf(csrf->csrf.disable())
-   .authorizeHttpRequests(a->a.requestMatchers("/login","/css/**","/error").permitAll().anyRequest().hasRole("ADMIN"))
+  AccessDeniedHandler accessDenied=(request,response,exception)->response.sendRedirect("/acesso-negado");
+  return http.csrf(Customizer.withDefaults())
+   .authorizeHttpRequests(a->a.requestMatchers("/login","/css/**","/error","/acesso-negado").permitAll().anyRequest().hasRole("ADMIN"))
    .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
-   .logout(l->l.logoutSuccessUrl("/login?logout")).build();
+   .logout(l->l.logoutSuccessUrl("/login?logout"))
+   .exceptionHandling(e->e.accessDeniedHandler(accessDenied)).build();
  }
  @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:@Admin123!}") String adminPassword) {
   return args -> {
