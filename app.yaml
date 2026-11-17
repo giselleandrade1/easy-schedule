@@ -1,0 +1,3 @@
+runtime: java21
+instance_class: F2
+entrypoint: java -Dserver.port=$PORT -jar easyschedule-1.0.0.jar
