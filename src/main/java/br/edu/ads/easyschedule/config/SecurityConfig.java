@@ -27,7 +27,7 @@ public class SecurityConfig {
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
   AccessDeniedHandler accessDenied=(request,response,exception)->response.sendRedirect("/acesso-negado");
   return http.csrf(Customizer.withDefaults())
-   .authorizeHttpRequests(a->a.requestMatchers("/login","/css/**","/error","/acesso-negado").permitAll().anyRequest().hasRole("ADMIN"))
+   .authorizeHttpRequests(a->a.requestMatchers("/login","/health","/css/**","/error","/acesso-negado").permitAll().anyRequest().hasRole("ADMIN"))
    .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
    .logout(l->l.logoutSuccessUrl("/login?logout"))
    .exceptionHandling(e->e.accessDeniedHandler(accessDenied)).build();

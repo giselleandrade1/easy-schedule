@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -87,5 +88,9 @@ class ContextTest {
   mockMvc.perform(get("/pagina-inexistente")
     .session((MockHttpSession) login.getRequest().getSession(false)))
    .andExpect(status().isNotFound());
+ }
+
+ @Test void healthCheckRespondeSemAutenticacao() throws Exception {
+  mockMvc.perform(get("/health")).andExpect(status().isOk()).andExpect(content().string(""));
  }
 }
