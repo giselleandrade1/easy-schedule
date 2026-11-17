@@ -1,6 +1,45 @@
 package br.edu.ads.easyschedule;
+import br.edu.ads.easyschedule.model.Usuario;
+import br.edu.ads.easyschedule.repository.UsuarioRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
-@SpringBootTest @ActiveProfiles("test")
-class ContextTest { @Test void contextoComFlywayEH2() {} }
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+class ContextTest {
+ @Autowired MockMvc mockMvc;
+ @Autowired UsuarioRepository usuarios;
+ @Autowired PasswordEncoder encoder;
+
+ @BeforeEach
+ void configurarUsuarioAdmin() {
+  usuarios.findByEmailIgnoreCase("admin@easyschedule.app").ifPresent(usuarios::delete);
+  Usuario admin = new Usuario();
+  admin.setEmail("admin@easyschedule.app");
+  admin.setSenha(encoder.encode("@Admin123!"));
+  admin.setPapel("ADMIN");
+  usuarios.save(admin);
+ }
+
+ @Test void contextoComFlywayEH2() {}
+
+ @Test void loginDoAdministradorFunciona() throws Exception {
+  mockMvc.perform(post("/login").with(csrf())
+    .param("username","admin@easyschedule.app")
+    .param("password","@Admin123!"))
+   .andExpect(status().is3xxRedirection())
+   .andExpect(redirectedUrl("/"));
+ }
+}

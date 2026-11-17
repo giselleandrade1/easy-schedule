@@ -25,7 +25,7 @@ public class SecurityConfig {
    .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
    .logout(l->l.logoutSuccessUrl("/login?logout")).build();
  }
- @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:}") String adminPassword) {
+ @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:@Admin123!}") String adminPassword) {
   return args -> {
    Logger log=LoggerFactory.getLogger(SecurityConfig.class);
    boolean informada=adminPassword!=null && !adminPassword.isBlank();
