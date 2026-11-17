@@ -10,6 +10,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.beans.factory.annotation.Value;
 import java.time.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Configuration
 public class SecurityConfig {
  @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
@@ -23,7 +25,27 @@ public class SecurityConfig {
    .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
    .logout(l->l.logoutSuccessUrl("/login?logout")).build();
  }
- @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_PASSWORD}") String adminPassword) {
-  return args -> { if(!repo.existsByEmailIgnoreCase("admin@easyschedule.app")) { Usuario u=new Usuario(); u.setEmail("admin@easyschedule.app"); u.setSenha(encoder.encode(adminPassword)); u.setPapel("ADMIN"); repo.save(u); } };
+ @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:}") String adminPassword) {
+  return args -> {
+   Logger log=LoggerFactory.getLogger(SecurityConfig.class);
+   boolean informada=adminPassword!=null && !adminPassword.isBlank();
+   Usuario u=repo.findByEmailIgnoreCase(adminEmail).orElse(null);
+   if(u==null) {
+    String senha=informada?adminPassword:gerarSenha();
+    u=new Usuario(); u.setEmail(adminEmail.trim().toLowerCase(java.util.Locale.ROOT)); u.setSenha(encoder.encode(senha)); u.setPapel("ADMIN"); repo.save(u);
+    if(informada) log.info("Usuário administrador {} criado com a senha definida em ADMIN_PASSWORD.",adminEmail);
+    else log.warn("ADMIN_PASSWORD não definida. Senha gerada para {}: {} (defina ADMIN_PASSWORD no provedor de deploy para escolher a sua).",adminEmail,senha);
+   } else if(informada && !encoder.matches(adminPassword,u.getSenha())) {
+    // ADMIN_PASSWORD é a fonte da verdade: se mudar no provedor, a senha do admin é atualizada no próximo deploy.
+    u.setSenha(encoder.encode(adminPassword)); repo.save(u);
+    log.info("Senha do administrador {} atualizada a partir de ADMIN_PASSWORD.",adminEmail);
+   }
+  };
+ }
+ private static String gerarSenha() {
+  String chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  java.security.SecureRandom r=new java.security.SecureRandom(); StringBuilder b=new StringBuilder();
+  for(int i=0;i<16;i++) b.append(chars.charAt(r.nextInt(chars.length())));
+  return b.toString();
  }
 }
