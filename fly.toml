@@ -2,6 +2,9 @@
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
+# Senha do admin:  fly secrets set ADMIN_PASSWORD=suaSenha
+# Banco (opcional): fly secrets set DATABASE_URL=postgres://... (ou mysql://...)
+# Sem banco configurado o app usa H2 em memória (dados somem ao reiniciar).
 
 app = 'easy-schedule-java'
 primary_region = 'ams'
@@ -9,12 +12,22 @@ primary_region = 'ams'
 [build]
   dockerfile = 'Dockerfile'
 
+[env]
+  PORT = '8080'
+
 [http_service]
   internal_port = 8080
   force_https = true
   auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = '90s'
+    interval = '30s'
+    timeout = '10s'
+    method = 'GET'
+    path = '/login'
 
 [[vm]]
   memory = '512mb'

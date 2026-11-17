@@ -3,4 +3,11 @@ services:
     name: easyschedule
     runtime: docker
     plan: free
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /login
+    envVars:
+      # Gerada automaticamente pelo Render; veja/edite em Environment.
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # Para dados persistentes, adicione DATABASE_URL (Postgres do Render ou MySQL externo)
+      # em Environment. Sem ela o app usa H2 em memória.

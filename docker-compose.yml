@@ -23,7 +23,8 @@ services:
     environment:
       DB_URL: jdbc:mysql://mysql:3306/easyschedule?createDatabaseIfNotExist=true&serverTimezone=America/Sao_Paulo&useSSL=false&allowPublicKeyRetrieval=true
       DB_USER: easyschedule
-      DB_PASS: easyschedule
+      DB_PASS: ${MYSQL_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "8080:8080"
 volumes:

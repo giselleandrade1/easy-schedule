@@ -3,11 +3,16 @@ WORKDIR /app
 COPY pom.xml .
 RUN mvn -q -B dependency:go-offline
 COPY src ./src
-RUN mvn -q -B -DskipTests package && cp target/*.jar app.jar
+RUN mvn -q -B -DskipTests package && cp target/easyschedule-1.0.0.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-ENV TZ=America/Sao_Paulo JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# Memória ajustada para planos gratuitos (512 MB): heap limitada e GC leve.
+ENV TZ=America/Sao_Paulo \
+    JAVA_OPTS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError"
+RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/app.jar app.jar
+USER app
 EXPOSE 8080
-ENTRYPOINT ["sh","-c","java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]
+# PORT é definido pelo provedor (Render, Railway, Koyeb, Heroku...); padrão 8080 (Fly.io, Docker).
+ENTRYPOINT ["sh","-c","exec java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]
