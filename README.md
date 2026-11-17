@@ -124,6 +124,23 @@ Both implementations address the same business domain but have different archite
 
 ---
 
+## Deployment
+
+The Java implementation is a server-rendered Spring Boot application. It must run as a long-lived Java process with access to a relational database, so it is not deployable directly as a standard Vercel static site or Vercel function.
+
+The repository includes a [Dockerfile](./Dockerfile) for container-capable platforms such as Render, Railway, Fly.io, Azure Container Apps, or Google Cloud Run. Configure these required environment variables in the hosting platform:
+
+- `DB_URL`
+- `DB_USER`
+- `DB_PASS`
+- `ADMIN_PASSWORD`
+- `APP_ZONE` (optional; defaults to `America/Sao_Paulo`)
+- `PORT` (optional; defaults to `8080`)
+
+If Vercel is used for a separate frontend, configure that frontend to call the deployed Spring Boot service URL. A Vercel `NOT_FOUND` response for this repository means the request was handled by Vercel without reaching Spring Boot; it is not caused by the `/` controller route.
+
+---
+
 ## Project Architecture
 
 The project follows a modular organization, separating business rules, data management, interface components, and application functionality.
