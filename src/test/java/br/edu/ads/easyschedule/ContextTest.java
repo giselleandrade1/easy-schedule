@@ -10,7 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,7 +35,7 @@ class ContextTest {
  @Test void contextoComFlywayEH2() {}
 
  @Test void loginDoAdministradorFunciona() throws Exception {
-  mockMvc.perform(post("/login").with(csrf())
+  mockMvc.perform(post("/login")
     .param("username","admin@easyschedule.app")
     .param("password","@Admin123!"))
    .andExpect(status().is3xxRedirection())

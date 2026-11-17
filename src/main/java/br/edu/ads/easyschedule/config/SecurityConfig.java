@@ -21,7 +21,8 @@ public class SecurityConfig {
    return User.withUsername(u.getEmail()).password(u.getSenha()).roles(u.getPapel()).build(); };
  }
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  return http.authorizeHttpRequests(a->a.requestMatchers("/login","/css/**","/error").permitAll().anyRequest().hasRole("ADMIN"))
+  return http.csrf(csrf->csrf.disable())
+   .authorizeHttpRequests(a->a.requestMatchers("/login","/css/**","/error").permitAll().anyRequest().hasRole("ADMIN"))
    .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
    .logout(l->l.logoutSuccessUrl("/login?logout")).build();
  }
