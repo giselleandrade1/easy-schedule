@@ -15,5 +15,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 25
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/easyschedule?createDatabaseIfNotExist=true&serverTimezone=America/Sao_Paulo&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: easyschedule
+      DB_PASS: easyschedule
+    ports:
+      - "8080:8080"
 volumes:
   mysql_data:
