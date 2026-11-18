@@ -1,6 +1,8 @@
 package br.edu.ads.easyschedule.config;
 import br.edu.ads.easyschedule.repository.UsuarioRepository;
+import br.edu.ads.easyschedule.repository.ClienteRepository;
 import br.edu.ads.easyschedule.model.Usuario;
+import br.edu.ads.easyschedule.model.Cliente;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.Customizer;
@@ -27,10 +29,22 @@ public class SecurityConfig {
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
   AccessDeniedHandler accessDenied=(request,response,exception)->response.sendRedirect("/acesso-negado");
   return http.csrf(Customizer.withDefaults())
-   .authorizeHttpRequests(a->a.requestMatchers("/login","/health","/css/**","/error","/acesso-negado").permitAll().anyRequest().hasRole("ADMIN"))
-   .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
+   .authorizeHttpRequests(a->a.requestMatchers("/login","/health","/css/**","/error","/acesso-negado").permitAll().requestMatchers("/cliente","/cliente/**").hasRole("CLIENT").anyRequest().hasRole("ADMIN"))
+   .formLogin(f->f.loginPage("/login").successHandler((request,response,authentication)->{
+    boolean cliente=authentication.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_CLIENT"));
+    response.sendRedirect(cliente?"/cliente":"/");
+   }).permitAll())
    .logout(l->l.logoutSuccessUrl("/login?logout"))
    .exceptionHandling(e->e.accessDeniedHandler(accessDenied)).build();
+ }
+ @Bean @Profile("!test") CommandLineRunner seedClient(UsuarioRepository usuarios,ClienteRepository clientes,PasswordEncoder encoder,@Value("${CLIENT_EMAIL:client@easyschedule.app}") String clientEmail,@Value("${CLIENT_PASSWORD:@Client123!}") String clientPassword) {
+  return args -> {
+   String email=clientEmail.trim().toLowerCase(java.util.Locale.ROOT);
+   Usuario u=usuarios.findByEmailIgnoreCase(email).orElse(null);
+   if(u==null){u=new Usuario();u.setEmail(email);u.setSenha(encoder.encode(clientPassword));u.setPapel("CLIENT");usuarios.save(u);}
+   else if(!"CLIENT".equalsIgnoreCase(u.getPapel()) || !encoder.matches(clientPassword,u.getSenha())){u.setPapel("CLIENT");u.setSenha(encoder.encode(clientPassword));usuarios.save(u);}
+   if(!clientes.existsByEmailIgnoreCase(email)){Cliente c=new Cliente();c.setEmail(email);c.setNome("Cliente EasySchedule");clientes.save(c);}
+  };
  }
  @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:@Admin123!}") String adminPassword) {
   return args -> {

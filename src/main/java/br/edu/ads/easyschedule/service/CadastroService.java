@@ -12,6 +12,7 @@ public class CadastroService {
  private final ClienteRepository clientes; private final ProfissionalRepository profissionais; private final ServicoRepository servicos; private final ConfiguracaoRepository configs;
  public CadastroService(ClienteRepository c,ProfissionalRepository p,ServicoRepository s,ConfiguracaoRepository cfg){clientes=c;profissionais=p;servicos=s;configs=cfg;}
  public List<Cliente> clientes(){return clientes.findAll();}
+ public Cliente clientePorEmail(String email){return clientes.findByEmailIgnoreCase(email).orElseThrow(()->new RegraNegocioException("Perfil de cliente não encontrado."));}
  public List<Profissional> profissionais(){return profissionais.findAll();}
  public List<Servico> servicos(){return servicos.findAll();}
  public Configuracao configuracao(){return configs.findById(1L).orElseThrow();}

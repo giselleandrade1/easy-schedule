@@ -1,6 +1,8 @@
 package br.edu.ads.easyschedule;
 import br.edu.ads.easyschedule.model.Usuario;
 import br.edu.ads.easyschedule.repository.UsuarioRepository;
+import br.edu.ads.easyschedule.repository.ClienteRepository;
+import br.edu.ads.easyschedule.model.Cliente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ContextTest {
  @Autowired MockMvc mockMvc;
  @Autowired UsuarioRepository usuarios;
+ @Autowired ClienteRepository clientes;
  @Autowired PasswordEncoder encoder;
 
  @BeforeEach
@@ -92,5 +95,23 @@ class ContextTest {
 
  @Test void healthCheckRespondeSemAutenticacao() throws Exception {
   mockMvc.perform(get("/health")).andExpect(status().isOk()).andExpect(content().string(""));
+ }
+
+ @Test void clienteAcessaSomenteSuaArea() throws Exception {
+  clientes.findByEmailIgnoreCase("client@easyschedule.app").ifPresent(clientes::delete);
+  Cliente cliente=new Cliente();cliente.setNome("Cliente de teste");cliente.setEmail("client@easyschedule.app");clientes.save(cliente);
+  Usuario usuario=new Usuario();usuario.setEmail("client@easyschedule.app");usuario.setSenha(encoder.encode("@Client123!"));usuario.setPapel("CLIENT");usuarios.save(usuario);
+
+  var login=mockMvc.perform(post("/login")
+    .param("username","client@easyschedule.app")
+    .param("password","@Client123!")
+    .with(csrf()))
+   .andExpect(status().is3xxRedirection())
+   .andExpect(redirectedUrl("/cliente"))
+   .andReturn();
+  MockHttpSession sessao=(MockHttpSession) login.getRequest().getSession(false);
+
+  mockMvc.perform(get("/cliente").session(sessao)).andExpect(status().isOk());
+  mockMvc.perform(get("/").session(sessao)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/acesso-negado"));
  }
 }

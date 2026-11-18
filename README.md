@@ -134,10 +134,14 @@ The repository includes a [Dockerfile](./Dockerfile) for container-capable platf
 - `DB_USER`
 - `DB_PASS`
 - `ADMIN_PASSWORD`
+- `CLIENT_PASSWORD` (opcional; padrão inicial: `@Client123!`)
+- `CLIENT_EMAIL` (opcional; padrão: `client@easyschedule.app`)
 - `APP_ZONE` (optional; defaults to `America/Sao_Paulo`)
 - `PORT` (optional; defaults to `8080`)
 
 If Vercel is used for a separate frontend, configure that frontend to call the deployed Spring Boot service URL. A Vercel `NOT_FOUND` response for this repository means the request was handled by Vercel without reaching Spring Boot; it is not caused by the `/` controller route.
+
+The administrator uses `admin@easyschedule.app` and has access to the management panel. The client account uses `client@easyschedule.app` and is redirected to its own area, where it can request appointments and view only its own appointments. Set `CLIENT_PASSWORD` in the hosting provider before deployment.
 
 ---
 

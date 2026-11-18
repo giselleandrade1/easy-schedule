@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,17 @@ public class WebController {
  public WebController(CadastroService c,AgendamentoService a,Clock clock){cadastro=c;agenda=a;this.clock=clock;}
  @GetMapping("/health") @ResponseBody public ResponseEntity<Void> health(){return ResponseEntity.ok().build();}
  @GetMapping("/login") public String login(){return "login";}
+ @GetMapping("/cliente") public String areaCliente(Authentication auth,Model m){
+  Cliente cliente=cadastro.clientePorEmail(auth.getName());
+  m.addAttribute("cliente",cliente);m.addAttribute("agendamentos",agenda.listarDoCliente(cliente.getId()));
+  m.addAttribute("profissionais",cadastro.profissionais());m.addAttribute("servicos",cadastro.servicos().stream().filter(Servico::isAtivo).toList());
+  return "cliente";
+ }
+ @PostMapping("/cliente/agendamentos") public String agendamentoCliente(@Valid @ModelAttribute AgendamentoRequest f,Authentication auth,RedirectAttributes ra){
+  Cliente cliente=cadastro.clientePorEmail(auth.getName());
+  agenda.criar(new AgendamentoRequest(cliente.getId(),f.profissionalId(),f.servicoId(),f.data(),f.inicio()));
+  return ok(ra,"Solicitação de agendamento criada.","/cliente");
+ }
  @GetMapping("/") public String dashboard(Model m){var lista=agenda.listar();m.addAttribute("total",lista.size());m.addAttribute("hoje",lista.stream().filter(a->a.getData().equals(LocalDate.now(clock))).count());m.addAttribute("pendentes",lista.stream().filter(a->a.getStatus()==StatusAgendamento.PENDENTE).count());m.addAttribute("clientesTotal",cadastro.clientes().size());m.addAttribute("recebido",soma(lista.stream().filter(a->a.isPago() && a.getStatus()!=StatusAgendamento.CANCELADO).toList()));m.addAttribute("agendamentos",lista.stream().limit(8).toList());return "dashboard";}
  @GetMapping({"/agenda","/agendamentos"}) public String agendamentos(@RequestParam(required=false) LocalDate data,Model m,jakarta.servlet.http.HttpServletRequest req){var lista=agenda.listar();m.addAttribute("agendamentos",data==null?lista:lista.stream().filter(a->a.getData().equals(data)).toList());m.addAttribute("dataFiltro",data);m.addAttribute("clientes",cadastro.clientes());m.addAttribute("profissionais",cadastro.profissionais());m.addAttribute("servicos",cadastro.servicos().stream().filter(Servico::isAtivo).toList());return req.getRequestURI().equals("/agenda")?"agenda":"agendamentos";}
  @PostMapping("/agendamentos") public String criar(@Valid @ModelAttribute AgendamentoRequest f,RedirectAttributes ra){agenda.criar(f);return ok(ra,"Agendamento criado.","/agendamentos");}

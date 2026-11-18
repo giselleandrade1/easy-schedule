@@ -21,6 +21,7 @@ public class AgendamentoService {
   this.agenda=agenda;this.clientes=clientes;this.profissionais=profissionais;this.servicos=servicos;this.configs=configs;this.clock=clock;
  }
  public List<Agendamento> listar() { return agenda.findAllByOrderByDataDescInicioDesc(); }
+ public List<Agendamento> listarDoCliente(Long clienteId) { return agenda.findAllByClienteIdOrderByDataDescInicioDesc(clienteId); }
  @Transactional
  public Agendamento criar(AgendamentoRequest r) {
   if(r.data()==null || r.inicio()==null || !LocalDateTime.of(r.data(),r.inicio()).isAfter(LocalDateTime.now(clock))) throw erro("Não é permitido agendar no passado ou no instante atual.");
