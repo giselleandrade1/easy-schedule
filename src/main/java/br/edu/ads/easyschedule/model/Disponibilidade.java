@@ -1,8 +1,7 @@
 package br.edu.ads.easyschedule.model;
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 @Entity
 @Table(name="disponibilidade")
 public class Disponibilidade {
