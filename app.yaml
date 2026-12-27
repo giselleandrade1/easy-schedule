@@ -6,3 +6,4 @@ instance_class: F2
 env_variables:
   APP_ZONE: "America/Sao_Paulo"
   # Defina ADMIN_PASSWORD e o banco (DB_URL/DB_USER/DB_PASS ou DATABASE_URL) aqui ou no console.
+  # O app não inicia com H2 volátil em ambiente de deploy.

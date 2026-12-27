@@ -19,7 +19,7 @@ import org.springframework.core.env.Profiles;
  * 1. DB_URL (JDBC ou URL no formato mysql://, postgres://, postgresql://), com DB_USER / DB_PASS;
  * 2. DATABASE_URL, MYSQL_URL, JAWSDB_URL, CLEARDB_DATABASE_URL, POSTGRES_URL (JDBC ou URL com usuário e senha);
  * 3. Variáveis separadas MYSQLHOST/MYSQLPORT/... (Railway MySQL) ou PGHOST/PGPORT/... (Railway/Koyeb Postgres);
- * 4. Nenhuma das anteriores: H2 em memória (o app sobe, mas os dados são perdidos ao reiniciar).
+ * 4. Nenhuma das anteriores: interrompe a inicialização, a menos que APP_ALLOW_EPHEMERAL_DB=true.
  *
  * Também escolhe a pasta de migrations do Flyway compatível com o banco (mysql ou postgresql).
  */
@@ -37,7 +37,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         for (String var : URL_VARS) {
             String raw = trim(env.getProperty(var));
             if (raw == null) continue;
-            resolved = apply(raw, env, props);
+            resolved = apply(raw, props);
             if (resolved) break;
         }
         if (!resolved && hasText(env.getProperty("MYSQLHOST"))) {
@@ -55,6 +55,9 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
             resolved = true;
         }
         if (!resolved) {
+            if (!Boolean.parseBoolean(env.getProperty("APP_ALLOW_EPHEMERAL_DB", "false"))) {
+                throw new IllegalStateException("Banco de dados não configurado. Defina DB_URL/DATABASE_URL ou APP_ALLOW_EPHEMERAL_DB=true somente para desenvolvimento.");
+            }
             props.put("spring.datasource.url", H2_URL);
             props.put("spring.datasource.username", "sa");
             props.put("spring.datasource.password", "");
@@ -67,7 +70,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
     }
 
     /** Retorna true se a URL foi reconhecida. */
-    private boolean apply(String raw, ConfigurableEnvironment env, Map<String, Object> props) {
+    private boolean apply(String raw, Map<String, Object> props) {
         if (raw.startsWith("jdbc:")) {
             props.put("spring.datasource.url", raw);
             return true;

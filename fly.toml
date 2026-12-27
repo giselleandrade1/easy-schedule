@@ -3,8 +3,8 @@
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 # Senha do admin:  fly secrets set ADMIN_PASSWORD=suaSenha
-# Banco (opcional): fly secrets set DATABASE_URL=postgres://... (ou mysql://...)
-# Sem banco configurado o app usa H2 em memória (dados somem ao reiniciar).
+# Configure um banco persistente com fly secrets set DATABASE_URL=postgres://... (ou mysql://...)
+# Configure um banco persistente. H2 em memória exige APP_ALLOW_EPHEMERAL_DB=true e perde os dados ao reiniciar.
 
 app = 'easy-schedule-java'
 primary_region = 'ams'
@@ -27,7 +27,7 @@ primary_region = 'ams'
     interval = '30s'
     timeout = '10s'
     method = 'GET'
-    path = '/health'
+    path = '/actuator/health'
 
 [[vm]]
   memory = '512mb'

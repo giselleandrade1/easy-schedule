@@ -3,12 +3,13 @@ WORKDIR /app
 COPY pom.xml .
 RUN mvn -q -B dependency:go-offline
 COPY src ./src
-RUN mvn -q -B -DskipTests package && cp target/easyschedule-1.0.0.jar app.jar
+RUN mvn -q -B package && cp target/easyschedule-1.0.0.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 # Memória ajustada para planos gratuitos (512 MB): heap limitada e GC leve.
 ENV TZ=America/Sao_Paulo \
+    APP_ALLOW_EPHEMERAL_DB=false \
     JAVA_OPTS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError"
 RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/app.jar app.jar

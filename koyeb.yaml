@@ -1,5 +1,5 @@
 # Koyeb: crie o serviço a partir do GitHub com builder "Dockerfile".
-# Porta 8080 (HTTP), health check em /login. Variáveis: ADMIN_PASSWORD e, opcional, DATABASE_URL.
+# Porta 8080 (HTTP), health check público em /actuator/health. Variáveis: ADMIN_PASSWORD e DATABASE_URL.
 name: easyschedule
 services:
   - name: web
@@ -17,5 +17,5 @@ services:
     health_checks:
       - http:
           port: 8080
-          path: /login
+          path: /actuator/health
         grace_period: 90

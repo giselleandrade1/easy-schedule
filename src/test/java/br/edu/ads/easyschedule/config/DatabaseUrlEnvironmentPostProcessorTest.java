@@ -15,5 +15,6 @@ class DatabaseUrlEnvironmentPostProcessorTest {
   assertEquals("jdbc:postgresql://h:5432/x",e.getProperty("spring.datasource.url"));assertEquals("classpath:db/migration/postgresql",e.getProperty("spring.flyway.locations"));}
  @Test void variaveisSeparadasDoPostgres(){var e=env("PGHOST","pg","PGUSER","u","PGPASSWORD","s","PGDATABASE","base");
   assertEquals("jdbc:postgresql://pg:5432/base",e.getProperty("spring.datasource.url"));assertEquals("u",e.getProperty("spring.datasource.username"));}
- @Test void semBancoUsaH2(){var e=env();assertTrue(e.getProperty("spring.datasource.url").startsWith("jdbc:h2:mem:"));assertEquals("classpath:db/migration/mysql",e.getProperty("spring.flyway.locations"));}
+ @Test void semBancoFalhaSemOptInParaBancoVolatil(){var e=new MockEnvironment();assertThrows(IllegalStateException.class,()->new DatabaseUrlEnvironmentPostProcessor().postProcessEnvironment(e,null));}
+ @Test void h2VolatilExigeOptInExplicito(){var e=env("APP_ALLOW_EPHEMERAL_DB","true");assertTrue(e.getProperty("spring.datasource.url").startsWith("jdbc:h2:mem:"));assertEquals("classpath:db/migration/mysql",e.getProperty("spring.flyway.locations"));}
 }
