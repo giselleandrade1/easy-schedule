@@ -1,1 +1,46 @@
-<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Entrar')}"></head><body class="login"><section class="login-card"><h1>Easy<span>Schedule</span></h1><p>Organize seu tempo. Valorize cada atendimento.</p><div class="notice error" th:if="${param.error}">E-mail ou senha inválidos.</div><div class="notice" th:if="${param.logout}">Sessão encerrada com sucesso.</div><form th:action="@{/login}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf.token}"><label>E-mail<input type="email" name="username" value="admin@easyschedule.app" autocomplete="username" required autofocus></label><label>Senha<input type="password" name="password" autocomplete="current-password" required></label><button>Entrar na plataforma</button></form></section></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Entrar')}"></head>
+<body class="login-page">
+<main class="login-shell">
+    <a class="login-back" th:href="@{/}"><span aria-hidden="true">←</span> Página inicial</a>
+    <section class="login-card" aria-labelledby="login-title">
+        <a class="brand login-brand" th:href="@{/}">Easy<span>Schedule</span></a>
+        <span class="eyebrow">BEM-VINDO DE VOLTA</span>
+        <h1 id="login-title">Entre no seu espaço.</h1>
+        <p class="login-intro">Acesse sua agenda e os recursos disponíveis para sua conta.</p>
+
+        <div class="notice error" th:if="${param.error}" role="alert">
+            E-mail ou senha inválidos. Confira seus dados e tente novamente.
+        </div>
+        <div class="notice success-notice" th:if="${param.logout}" role="status">
+            Sua sessão foi encerrada com segurança.
+        </div>
+        <div class="notice" th:if="${param.expired}" role="status">
+            Sua sessão expirou. Entre novamente para continuar.
+        </div>
+
+        <form id="login-form" class="login-form" th:action="@{/login}" method="post">
+            <label for="username">E-mail</label>
+            <input id="username" type="email" name="username" autocomplete="username"
+                   inputmode="email" maxlength="254" required autofocus
+                   aria-describedby="login-help">
+            <span id="login-help" class="field-help">Use o e-mail vinculado à sua conta.</span>
+
+            <label for="password">Senha</label>
+            <div class="password-field">
+                <input id="password" type="password" name="password" autocomplete="current-password"
+                       required aria-describedby="password-toggle">
+                <button id="password-toggle" class="password-toggle" type="button"
+                        aria-controls="password" aria-pressed="false">Mostrar</button>
+            </div>
+
+            <button id="login-submit" class="button login-submit" type="submit">Entrar na plataforma</button>
+            <span id="login-status" class="sr-only" aria-live="polite"></span>
+        </form>
+        <p class="login-footnote">Seu acesso é protegido e respeita as permissões da sua conta.</p>
+    </section>
+</main>
+<script defer th:src="@{/js/login.js}"></script>
+</body>
+</html>

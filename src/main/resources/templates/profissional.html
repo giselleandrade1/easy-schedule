@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Minha agenda')}"></head>
+<body>
+<aside th:replace="~{fragments :: nav}"></aside>
+<main>
+    <header>
+        <small>ÁREA DO PROFISSIONAL</small>
+        <h1>Olá, <span th:text="${profissional.nome}">profissional</span></h1>
+        <p>Consulte os atendimentos atribuídos a você e atualize o status de cada um.</p>
+    </header>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section aria-labelledby="professional-agenda-title">
+        <h2 id="professional-agenda-title">Minha agenda</h2>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(agendamentos)}">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">Data / hora</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Serviço</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${agendamentos}">
+                    <td th:text="${a.data + ' ' + a.inicio}"></td>
+                    <td th:text="${a.cliente.nome}"></td>
+                    <td th:text="${a.servico.nome}"></td>
+                    <td><span class="badge" th:text="${a.status}"></span></td>
+                    <td>
+                        <form th:if="${a.status.name() == 'PENDENTE' or a.status.name() == 'CONFIRMADO'}"
+                              th:action="@{/profissional/agendamentos/{id}/status(id=${a.id})}" method="post">
+                            <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+                            <label class="sr-only" th:for="|status-${a.id}|">Novo status do agendamento</label>
+                            <select th:id="|status-${a.id}|" name="status">
+                                <option th:if="${a.status.name() == 'PENDENTE'}" value="CONFIRMADO">Confirmar</option>
+                                <option th:if="${a.status.name() == 'CONFIRMADO'}" value="CONCLUIDO">Concluir</option>
+                                <option value="CANCELADO">Cancelar</option>
+                            </select>
+                            <button type="submit">Aplicar</button>
+                        </form>
+                        <span th:if="${a.status.name() == 'CONCLUIDO' or a.status.name() == 'CANCELADO'}">
+                            Estado final
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(agendamentos)}">
+            Nenhum atendimento foi atribuído à sua agenda.
+        </div>
+    </section>
+    <footer>Esta área exibe somente os atendimentos associados ao seu perfil profissional.</footer>
+</main>
+</body>
+</html>

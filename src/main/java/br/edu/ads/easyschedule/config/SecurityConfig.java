@@ -1,72 +1,248 @@
 package br.edu.ads.easyschedule.config;
-import br.edu.ads.easyschedule.repository.UsuarioRepository;
-import br.edu.ads.easyschedule.repository.ClienteRepository;
-import br.edu.ads.easyschedule.model.Usuario;
+
 import br.edu.ads.easyschedule.model.Cliente;
-import org.springframework.context.annotation.*;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import br.edu.ads.easyschedule.model.Usuario;
+import br.edu.ads.easyschedule.repository.ClienteRepository;
+import br.edu.ads.easyschedule.repository.UsuarioRepository;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.security.core.userdetails.*;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.beans.factory.annotation.Value;
-import java.time.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
+
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
- @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
- @Bean Clock clock(@Value("${app.zone}") String zone) { return Clock.system(ZoneId.of(zone)); }
- @Bean UserDetailsService users(UsuarioRepository repo) {
-  return email -> { Usuario u=repo.findByEmailIgnoreCase(email).orElseThrow(()->new UsernameNotFoundException("Credenciais inválidas"));
-   String papel=u.getPapel()==null?"":u.getPapel().trim().toUpperCase(java.util.Locale.ROOT);
-   if(papel.startsWith("ROLE_")) papel=papel.substring("ROLE_".length());
-   return User.withUsername(u.getEmail()).password(u.getSenha()).roles(papel).build(); };
- }
- @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  AccessDeniedHandler accessDenied=(request,response,exception)->response.sendRedirect("/acesso-negado");
-  return http.csrf(Customizer.withDefaults())
-   .authorizeHttpRequests(a->a.requestMatchers("/login","/health","/css/**","/error","/acesso-negado").permitAll().requestMatchers("/cliente","/cliente/**").hasRole("CLIENT").anyRequest().hasRole("ADMIN"))
-   .formLogin(f->f.loginPage("/login").successHandler((request,response,authentication)->{
-    boolean cliente=authentication.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_CLIENT"));
-    response.sendRedirect(cliente?"/cliente":"/");
-   }).permitAll())
-   .logout(l->l.logoutSuccessUrl("/login?logout"))
-   .exceptionHandling(e->e.accessDeniedHandler(accessDenied)).build();
- }
- @Bean @Profile("!test") CommandLineRunner seedClient(UsuarioRepository usuarios,ClienteRepository clientes,PasswordEncoder encoder,@Value("${CLIENT_EMAIL:client@easyschedule.app}") String clientEmail,@Value("${CLIENT_PASSWORD:@Client123!}") String clientPassword) {
-  return args -> {
-   String email=clientEmail.trim().toLowerCase(java.util.Locale.ROOT);
-   Usuario u=usuarios.findByEmailIgnoreCase(email).orElse(null);
-   if(u==null){u=new Usuario();u.setEmail(email);u.setSenha(encoder.encode(clientPassword));u.setPapel("CLIENT");usuarios.save(u);}
-   else if(!"CLIENT".equalsIgnoreCase(u.getPapel()) || !encoder.matches(clientPassword,u.getSenha())){u.setPapel("CLIENT");u.setSenha(encoder.encode(clientPassword));usuarios.save(u);}
-   if(!clientes.existsByEmailIgnoreCase(email)){Cliente c=new Cliente();c.setEmail(email);c.setNome("Cliente EasySchedule");clientes.save(c);}
-  };
- }
- @Bean @Profile("!test") CommandLineRunner seedAdmin(UsuarioRepository repo,PasswordEncoder encoder,@Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,@Value("${ADMIN_PASSWORD:@Admin123!}") String adminPassword) {
-  return args -> {
-   Logger log=LoggerFactory.getLogger(SecurityConfig.class);
-   boolean informada=adminPassword!=null && !adminPassword.isBlank();
-   Usuario u=repo.findByEmailIgnoreCase(adminEmail).orElse(null);
-   if(u==null) {
-    String senha=informada?adminPassword:gerarSenha();
-    u=new Usuario(); u.setEmail(adminEmail.trim().toLowerCase(java.util.Locale.ROOT)); u.setSenha(encoder.encode(senha)); u.setPapel("ADMIN"); repo.save(u);
-    if(informada) log.info("Usuário administrador {} criado com a senha definida em ADMIN_PASSWORD.",adminEmail);
-    else log.warn("ADMIN_PASSWORD não definida. Senha gerada para {}: {} (defina ADMIN_PASSWORD no provedor de deploy para escolher a sua).",adminEmail,senha);
-   } else if(informada && !encoder.matches(adminPassword,u.getSenha())) {
-    // ADMIN_PASSWORD é a fonte da verdade: se mudar no provedor, a senha do admin é atualizada no próximo deploy.
-    u.setSenha(encoder.encode(adminPassword)); repo.save(u);
-    log.info("Senha do administrador {} atualizada a partir de ADMIN_PASSWORD.",adminEmail);
-   }
-  };
- }
- private static String gerarSenha() {
-  String chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  java.security.SecureRandom r=new java.security.SecureRandom(); StringBuilder b=new StringBuilder();
-  for(int i=0;i<16;i++) b.append(chars.charAt(r.nextInt(chars.length())));
-  return b.toString();
- }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    Clock clock(@Value("${app.zone}") String zone) {
+        return Clock.system(ZoneId.of(zone));
+    }
+
+    @Bean
+    UserDetailsService users(UsuarioRepository repo) {
+        return email -> {
+            Usuario usuario = repo.findByEmailIgnoreCase(email)
+                    .orElseThrow(() -> new UsernameNotFoundException("Credenciais inválidas"));
+            String papel = usuario.getPapel() == null
+                    ? ""
+                    : usuario.getPapel().trim().toUpperCase(Locale.ROOT);
+            if (papel.startsWith("ROLE_")) {
+                papel = papel.substring("ROLE_".length());
+            }
+            return User.withUsername(usuario.getEmail())
+                    .password(usuario.getSenha())
+                    .roles(papel)
+                    .build();
+        };
+    }
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        requestCache.setMatchingRequestParameterName(null);
+        AccessDeniedHandler accessDenied = (request, response, exception) -> {
+            if (exception instanceof CsrfException) {
+                response.sendError(403);
+            } else {
+                response.sendRedirect(request.getContextPath() + "/acesso-negado");
+            }
+        };
+
+        return http
+                .csrf(Customizer.withDefaults())
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"))
+                        .frameOptions(frame -> frame.deny())
+                        .addHeaderWriter(new StaticHeadersWriter(
+                                "Permissions-Policy", "camera=(), microphone=(), geolocation=()")))
+                .requestCache(cache -> cache.requestCache(requestCache))
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(
+                                "/", "/login", "/servicos-publicos", "/health", "/actuator/health",
+                                "/css/**", "/js/**", "/images/**", "/favicon.ico", "/error", "/acesso-negado")
+                        .permitAll()
+                        .requestMatchers("/painel").authenticated()
+                        .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/cliente", "/cliente/**").hasRole("CLIENT")
+                        .requestMatchers("/profissional", "/profissional/**").hasRole("PROFESSIONAL")
+                        .anyRequest().hasRole("ADMIN"))
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .successHandler((request, response, authentication) ->
+                                redirecionarAposLogin(request, response, authentication, requestCache))
+                        .permitAll())
+                .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
+                .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(accessDenied))
+                .build();
+    }
+
+    private void redirecionarAposLogin(
+            jakarta.servlet.http.HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response,
+            Authentication authentication,
+            HttpSessionRequestCache requestCache) throws java.io.IOException {
+        String destino = painel(authentication);
+        SavedRequest savedRequest = requestCache.getRequest(request, response);
+        if (savedRequest != null) {
+            requestCache.removeRequest(request, response);
+            URI urlSalva = URI.create(savedRequest.getRedirectUrl());
+            String caminho = normalizarCaminho(request.getContextPath(), urlSalva.getRawPath());
+            if (podeAcessar(authentication, caminho)) {
+                destino = caminho;
+                String query = urlSalva.getRawQuery();
+                if (query != null && !query.contains("\r") && !query.contains("\n")) {
+                    destino += "?" + query;
+                }
+            }
+        }
+        response.sendRedirect(response.encodeRedirectURL(request.getContextPath() + destino));
+    }
+
+    private String painel(Authentication authentication) {
+        if (temPapel(authentication, "ROLE_CLIENT")) {
+            return "/cliente";
+        }
+        if (temPapel(authentication, "ROLE_PROFESSIONAL")) {
+            return "/profissional";
+        }
+        return temPapel(authentication, "ROLE_ADMIN") ? "/admin" : "/acesso-negado";
+    }
+
+    private boolean podeAcessar(Authentication authentication, String caminho) {
+        if (caminho == null || caminho.isBlank()) {
+            return false;
+        }
+        if (temPapel(authentication, "ROLE_CLIENT")) {
+            return pertenceA(caminho, "/cliente");
+        }
+        if (temPapel(authentication, "ROLE_PROFESSIONAL")) {
+            return pertenceA(caminho, "/profissional");
+        }
+        if (temPapel(authentication, "ROLE_ADMIN")) {
+            return !pertenceA(caminho, "/cliente") && !pertenceA(caminho, "/profissional");
+        }
+        return false;
+    }
+
+    private boolean temPapel(Authentication authentication, String papel) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> papel.equals(authority.getAuthority()));
+    }
+
+    private boolean pertenceA(String caminho, String area) {
+        return caminho.equals(area) || caminho.startsWith(area + "/");
+    }
+
+    private String normalizarCaminho(String contexto, String requestUri) {
+        if (requestUri == null || requestUri.contains("\r") || requestUri.contains("\n")) {
+            return null;
+        }
+        if (contexto != null && !contexto.isEmpty()) {
+            if (requestUri.equals(contexto)) {
+                return "/";
+            }
+            if (requestUri.startsWith(contexto + "/")) {
+                return requestUri.substring(contexto.length());
+            }
+        }
+        return requestUri.startsWith("/") ? requestUri : null;
+    }
+
+    @Bean
+    @Profile("!test")
+    CommandLineRunner seedClient(
+            UsuarioRepository usuarios,
+            ClienteRepository clientes,
+            PasswordEncoder encoder,
+            @Value("${CLIENT_EMAIL:}") String clientEmail,
+            @Value("${CLIENT_PASSWORD:}") String clientPassword) {
+        return args -> {
+            if (clientEmail.isBlank() && clientPassword.isBlank()) {
+                return;
+            }
+            if (clientEmail.isBlank() || clientPassword.isBlank()) {
+                throw new IllegalStateException(
+                        "Configure CLIENT_EMAIL e CLIENT_PASSWORD juntos para criar a conta de cliente.");
+            }
+            validarSenhaInicial("CLIENT_PASSWORD", clientPassword);
+            String email = clientEmail.trim().toLowerCase(Locale.ROOT);
+            Usuario usuario = usuarios.findByEmailIgnoreCase(email).orElse(null);
+            if (usuario == null) {
+                usuario = new Usuario();
+                usuario.setEmail(email);
+                usuario.setSenha(encoder.encode(clientPassword));
+                usuario.setPapel("CLIENT");
+                usuarios.save(usuario);
+            } else if (!"CLIENT".equalsIgnoreCase(usuario.getPapel())) {
+                throw new IllegalStateException(
+                        "CLIENT_EMAIL já está associado a um usuário com outro papel.");
+            }
+            if (!clientes.existsByEmailIgnoreCase(email)) {
+                Cliente cliente = new Cliente();
+                cliente.setEmail(email);
+                cliente.setNome("Cliente EasySchedule");
+                clientes.save(cliente);
+            }
+        };
+    }
+
+    @Bean
+    @Profile("!test")
+    CommandLineRunner seedAdmin(
+            UsuarioRepository repo,
+            PasswordEncoder encoder,
+            @Value("${ADMIN_EMAIL:admin@easyschedule.app}") String adminEmail,
+            @Value("${ADMIN_PASSWORD:}") String adminPassword) {
+        return args -> {
+            validarSenhaInicial("ADMIN_PASSWORD", adminPassword);
+            Usuario usuario = repo.findByEmailIgnoreCase(adminEmail).orElse(null);
+            if (usuario == null) {
+                usuario = new Usuario();
+                usuario.setEmail(adminEmail.trim().toLowerCase(Locale.ROOT));
+                usuario.setSenha(encoder.encode(adminPassword));
+                usuario.setPapel("ADMIN");
+                repo.save(usuario);
+            } else if (!"ADMIN".equalsIgnoreCase(usuario.getPapel())) {
+                throw new IllegalStateException(
+                        "ADMIN_EMAIL já está associado a um usuário com outro papel.");
+            } else if (!encoder.matches(adminPassword, usuario.getSenha())) {
+                usuario.setSenha(encoder.encode(adminPassword));
+                repo.save(usuario);
+            }
+        };
+    }
+
+    static void validarSenhaInicial(String propriedade, String senha) {
+        int tamanho = senha == null ? 0 : senha.getBytes(StandardCharsets.UTF_8).length;
+        if (tamanho < 12 || tamanho > 72) {
+            throw new IllegalStateException(propriedade + " deve conter entre 12 e 72 bytes em UTF-8.");
+        }
+    }
 }

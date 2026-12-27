@@ -1,1 +1,63 @@
-<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:fragment="head(titulo)"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title th:text="${titulo} + ' • EasySchedule'">EasySchedule</title><link rel="stylesheet" th:href="@{/css/style.css}"></head><body><aside th:fragment="nav"><a class="brand" th:href="@{/}">Easy<span>Schedule</span></a><nav><a th:href="@{/}">Visão geral</a><a th:href="@{/agenda}">Agenda</a><a th:href="@{/agendamentos}">Agendamentos</a><a th:href="@{/clientes}">Clientes</a><a th:href="@{/profissionais}">Profissionais</a><a th:href="@{/servicos}">Serviços</a><a th:href="@{/financeiro}">Financeiro</a><a th:href="@{/relatorios}">Relatórios</a><a th:href="@{/configuracoes}">Configurações</a></nav><form th:action="@{/logout}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf.token}"><button class="secondary">Sair da conta</button></form></aside><div th:fragment="flash" class="notice" th:if="${sucesso}" th:text="${sucesso}"></div></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="EasySchedule: gestão de serviços e agendamentos em um só lugar.">
+    <title th:text="${titulo} + ' • EasySchedule'">EasySchedule</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<aside th:fragment="nav" class="app-sidebar" aria-label="Área autenticada">
+    <a class="brand" th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Easy<span>Schedule</span></a>
+    <a class="brand" th:href="@{/profissional}" sec:authorize="hasRole('PROFESSIONAL')">Easy<span>Schedule</span></a>
+    <a class="brand" th:href="@{/cliente}" sec:authorize="hasRole('CLIENT')">Easy<span>Schedule</span></a>
+    <p class="sidebar-kicker">GESTÃO DE ATENDIMENTOS</p>
+
+    <div class="profile-summary">
+        <span class="profile-mark" aria-hidden="true">ES</span>
+        <div class="profile-copy">
+            <strong sec:authentication="name">Conta autenticada</strong>
+            <span sec:authorize="hasRole('ADMIN')">Administrador</span>
+            <span sec:authorize="hasRole('PROFESSIONAL')">Profissional</span>
+            <span sec:authorize="hasRole('CLIENT')">Cliente</span>
+        </div>
+    </div>
+
+    <nav class="side-navigation" aria-label="Navegação da conta">
+        <div sec:authorize="hasRole('ADMIN')" class="navigation-group">
+            <span class="navigation-label">PAINEL</span>
+            <a th:href="@{/admin}">Visão geral</a>
+            <a th:href="@{/agenda}">Agenda</a>
+            <a th:href="@{/agendamentos}">Agendamentos</a>
+            <span class="navigation-label">GESTÃO</span>
+            <a th:href="@{/clientes}">Clientes</a>
+            <a th:href="@{/profissionais}">Profissionais</a>
+            <a th:href="@{/servicos}">Serviços</a>
+            <a th:href="@{/financeiro}">Financeiro</a>
+            <a th:href="@{/relatorios}">Relatórios</a>
+            <a th:href="@{/configuracoes}">Configurações</a>
+        </div>
+        <div sec:authorize="hasRole('PROFESSIONAL')" class="navigation-group">
+            <span class="navigation-label">MEU ESPAÇO</span>
+            <a th:href="@{/profissional}">Minha agenda</a>
+            <a th:href="@{/#servicos}">Serviços disponíveis</a>
+        </div>
+        <div sec:authorize="hasRole('CLIENT')" class="navigation-group">
+            <span class="navigation-label">MEU ESPAÇO</span>
+            <a th:href="@{/cliente}">Meus agendamentos</a>
+            <a th:href="@{/#servicos}">Serviços disponíveis</a>
+        </div>
+        <a class="public-site-link" th:href="@{/}">Página pública</a>
+    </nav>
+
+    <form th:action="@{/logout}" method="post" class="logout-form">
+        <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+        <button class="secondary logout-button" type="submit">Encerrar sessão</button>
+    </form>
+</aside>
+
+<div th:fragment="flash" class="notice success-notice" role="status" th:if="${sucesso}" th:text="${sucesso}"></div>
+</body>
+</html>

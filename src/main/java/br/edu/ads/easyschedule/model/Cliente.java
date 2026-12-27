@@ -1,8 +1,5 @@
 package br.edu.ads.easyschedule.model;
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
 @Entity
 @Table(name="cliente")
 public class Cliente {
