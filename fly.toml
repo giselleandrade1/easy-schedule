@@ -12,6 +12,9 @@ primary_region = 'ams'
 [build]
   dockerfile = 'Dockerfile'
 
+[deploy]
+  release_command = '/usr/local/bin/fly-release-check.sh'
+
 [env]
   PORT = '8080'
 

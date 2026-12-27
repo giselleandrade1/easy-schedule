@@ -13,7 +13,9 @@ ENV TZ=America/Sao_Paulo \
     JAVA_OPTS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError"
 RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/app.jar app.jar
+COPY docker-entrypoint.sh fly-release-check.sh /usr/local/bin/
+RUN chmod 0555 /usr/local/bin/docker-entrypoint.sh /usr/local/bin/fly-release-check.sh
 USER app
 EXPOSE 8080
 # PORT é definido pelo provedor (Render, Railway, Koyeb, Heroku...); padrão 8080 (Fly.io, Docker).
-ENTRYPOINT ["sh","-c","exec java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

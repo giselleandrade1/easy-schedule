@@ -179,7 +179,9 @@ Os testes cobrem migrações H2, login, rotas protegidas, CSRF, cabeçalhos, pap
 
 ### Fly.io
 
-O projeto mantém [fly.toml](./fly.toml) e [Dockerfile](./Dockerfile). A configuração usa a porta 8080 e verifica `/actuator/health`. Configure `ADMIN_PASSWORD` e uma URL de banco persistente como secrets antes de publicar; consulte os comandos e requisitos atuais do Fly.io.
+O projeto mantém [fly.toml](./fly.toml) e [Dockerfile](./Dockerfile). A configuração usa a porta 8080 e verifica `/actuator/health`. Configure `ADMIN_PASSWORD` e uma URL de banco persistente como secrets antes de publicar; H2 em memória não é uma opção de produção.
+
+Antes de trocar ou iniciar máquinas, o `release_command` sobe o mesmo contexto servlet da aplicação em uma porta efêmera e o encerra depois da inicialização. Isso verifica secrets e conectividade do banco, aplica as migrações Flyway e inicializa o administrador. Se alguma etapa falhar, o Fly.io interrompe o deploy antes do rollout e mostra o erro de inicialização nos logs. A imagem também encaminha corretamente o comando de release pelo entrypoint.
 
 O erro já observado, `trial has ended`, indica restrição de cobrança/conta do Fly.io, não falha do Java ou do Docker. A proprietária da conta deve regularizar a situação diretamente com o provedor. Nenhuma tentativa de contornar essa restrição foi feita e nenhum deploy externo foi realizado nesta validação.
 
