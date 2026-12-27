@@ -1,13 +1,10 @@
-# fly.toml app configuration file generated for easy-schedule-java on 2026-11-17T02:47:43Z
+# fly.toml app configuration file generated for easy-schedule on 2026-12-27T03:39:00Z
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
-# Senha do admin:  fly secrets set ADMIN_PASSWORD=suaSenha
-# Configure um banco persistente com fly secrets set DATABASE_URL=postgres://... (ou mysql://...)
-# Configure um banco persistente. H2 em memória exige APP_ALLOW_EPHEMERAL_DB=true e perde os dados ao reiniciar.
 
-app = 'easy-schedule-java'
-primary_region = 'ams'
+app = 'easy-schedule'
+primary_region = 'sjc'
 
 [build]
   dockerfile = 'Dockerfile'
@@ -23,9 +20,9 @@ primary_region = 'ams'
   min_machines_running = 0
 
   [[http_service.checks]]
-    grace_period = '60s'
     interval = '30s'
     timeout = '10s'
+    grace_period = '1m0s'
     method = 'GET'
     path = '/actuator/health'
 
