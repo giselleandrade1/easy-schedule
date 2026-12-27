@@ -1,4 +1,4 @@
-# fly.toml app configuration file generated for easy-schedule-java on 2026-11-17T02:47:43Z
+# Fly.io configuration for easy-schedule.
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
@@ -6,7 +6,7 @@
 # Configure um banco persistente com fly secrets set DATABASE_URL=postgres://... (ou mysql://...)
 # Configure um banco persistente. H2 em memória exige APP_ALLOW_EPHEMERAL_DB=true e perde os dados ao reiniciar.
 
-app = 'easy-schedule-java'
+app = 'easy-schedule'
 primary_region = 'ams'
 
 [build]
